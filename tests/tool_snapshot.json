@@ -2647,6 +2647,118 @@
    }
   },
   {
+   "name": "tapped_hole",
+   "description": "ISO metric tapped holes in an existing solid (by Name or Label), as a parametric\nPartDesign Hole that records the thread. size = 'M8' (coarse pitch) or 'M8x1'\n(fine pitch). positions = the hole centres [x, y, z] mm on the entry face, all in\none plane at right angles to direction (default [0, 0, -1], drilling down from a\ntop face); call once per face. depth = hole depth in mm (default through all);\nthread_depth = threaded length in mm (default the whole hole).\nmodel_thread = false (default) cuts the hole at the tap-drill size (M8: 6.8 mm), as\ndrawings and FEA want, and records the thread; true models the helical thread\n(for printing or rendering; far more faces, and the bore is then the thread's minor\ndiameter). The part goes into a PartDesign Body named name, which follows changes to\nthe part; on a Body the holes are added to it. Bind the depth with\nbind_parameters(<hole>, {\"Depth\": \"Params.TapDepth\"}). positions are fixed numbers:\nwhen the entry face moves with Params, bind the sketch as well, e.g.\nbind_parameters(<sketch>, {\"Placement.Base.z\": \"Params.Thk\"}). Check a plain tapped hole\nwith the selector \"cylindrical faces diameter 6.8\". Positions off the part are\nrefused. Returns the Body's name, validity, volume and size, the hole and sketch\nnames, the thread, the hole count and the drill diameter.",
+   "inputSchema": {
+    "properties": {
+     "base": {
+      "title": "Base",
+      "type": "string"
+     },
+     "positions": {
+      "items": {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      "title": "Positions",
+      "type": "array"
+     },
+     "size": {
+      "title": "Size",
+      "type": "string"
+     },
+     "depth": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Depth"
+     },
+     "thread_depth": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Thread Depth"
+     },
+     "direction": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Direction"
+     },
+     "model_thread": {
+      "default": false,
+      "title": "Model Thread",
+      "type": "boolean"
+     },
+     "name": {
+      "default": "Tapped",
+      "title": "Name",
+      "type": "string"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Label"
+     }
+    },
+    "required": [
+     "base",
+     "positions",
+     "size"
+    ],
+    "title": "tapped_holeArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "tapped_holeOutput",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
    "name": "verify_requirements",
    "description": "Measure every check stored with set_requirements on the object's current shape.\nReturns all_pass, counts of pass / fail / not_measured, and per check: status, op,\nmeasured vs required value with unit (and tolerance for eq), the faces or edges used\nand the source_quote, or the source of a rule limit. A selector that matches nothing\nfails with the candidate faces. When no hole has the diameter a hole_count or\nhole_diameter target asks for, the count measures 0 and the diameter check fails\nwith the nearest hole diameter as measured;\nnearest_holes lists the closest hole sizes with their counts. A check that cannot be\nmeasured (e.g. a pitch circle of holes on a straight line) is not_measured with the\nreason. missing_features lists the feature checks that failed.",
    "inputSchema": {

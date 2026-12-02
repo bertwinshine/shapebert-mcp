@@ -17,7 +17,7 @@ DOCUMENT_FILES = {".fcstd"}
 CODE_OFF_MESSAGE = (
     "Free-form code is switched off (the default). Build with the structured tools instead: "
     "create_box, create_cylinder, set_placement, bind_parameters, pattern_polar, pattern_linear, "
-    "boolean, fillet_edges, chamfer_edges. If the part really needs free-form code, tell the user "
+    "boolean, fillet_edges, chamfer_edges, tapped_hole. If the part really needs free-form code, tell the user "
     "what for; they can switch it on themselves as ShapeBert's docs/security.md describes under "
     '"Switching free-form code on". Do not edit the plugin\'s own files: updates replace them.'
 )

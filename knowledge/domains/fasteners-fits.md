@@ -94,6 +94,8 @@ Tell the user bolt strength/preload for a critical joint is a separate VDI 2230 
 - Model holes at nominal size with `Part.makeCylinder` cuts or PartDesign Hole
   (PartDesign::Hole supports ISO threads, counterbores and countersinks and
   records the thread for the drawing - preferred when building in a Body).
+- Tapped holes: the `tapped_hole` tool makes a PartDesign Hole with the ISO thread
+  recorded and the bore at tap-drill size, without free-form code.
 - Put screw size and pattern in the Params spreadsheet so the pattern can change.
 - After building: `measure` -> check the hole count per diameter matches.
 

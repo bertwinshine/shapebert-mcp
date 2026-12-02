@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Tapped holes without free-form code.** New `tapped_hole` tool: ISO metric tapped
+  holes (`M8` coarse, `M8x1` fine) as a parametric PartDesign Hole that records the
+  thread. The bore is cut at the tap-drill size by default; `model_thread=true` models
+  the helical thread. Points off the part, points on different planes and unknown sizes
+  are refused, and a refused call leaves an existing Body as it was.
+
 ## 1.1.0 - 2026-11-22
 
 **Updating from 1.0.0: run `install_autostart.FCMacro` in FreeCAD once more and

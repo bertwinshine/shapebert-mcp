@@ -14,7 +14,7 @@ knowledge base, the exact calculators and the checks - use them every time.
   `get_document_info`
 - Build (work with free-form code off): `create_box`, `create_cylinder`, `set_placement`,
   `bind_parameters`, `pattern_polar`, `pattern_linear`, `boolean`, `fillet_edges`,
-  `chamfer_edges`
+  `chamfer_edges`, `tapped_hole`
 - Verify: `check_geometry`, `check_model_structure`, `measure`, `inspect_object`, `list_faces`,
   `get_view`, `compare_shapes`, `set_requirements`, `verify_requirements`
 - Documents and files: `create_document` (a new part starts here), `open_document`,
@@ -27,6 +27,8 @@ knowledge base, the exact calculators and the checks - use them every time.
   `explain_params` (where each value came from)
 - Builders: `build_spur_gear`, `build_ring_gear` (exact involute teeth; never draw tooth
   curves yourself), `build_sheet_profile` (bent L/U/Z/hat profiles with the flat length)
+- Tapped holes: `tapped_hole` (ISO metric; bore at tap-drill size by default). Use
+  `model_thread=true` only when the user wants the thread itself, e.g. for printing.
 - Add-ons: the core tools need plain FreeCAD only. If a part needs an optional add-on
   (FCGear, SheetMetal, Fasteners), run `doctor`. If it is missing, tell the user what it
   adds and give the install steps from the report, or offer a version without it.
