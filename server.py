@@ -1006,6 +1006,59 @@ def chamfer_edges(name: str, size: float, edges: str | list[str] = "all", label:
     the edges they found."""
     return _round_edges("Chamfer", name, size, "size", edges, label)
 
+@tool()
+def tapped_hole(
+    base: str,
+    positions: list[list[float]],
+    size: str,
+    depth: float | None = None,
+    thread_depth: float | None = None,
+    direction: list[float] | None = None,
+    model_thread: bool = False,
+    name: str = "Tapped",
+    label: str | None = None,
+) -> str:
+    """ISO metric tapped holes in an existing solid (by Name or Label), as a parametric
+    PartDesign Hole that records the thread. size = 'M8' (coarse pitch) or 'M8x1'
+    (fine pitch). positions = the hole centres [x, y, z] mm on the entry face, all in
+    one plane at right angles to direction (default [0, 0, -1], drilling down from a
+    top face); call once per face. depth = hole depth in mm (default through all);
+    thread_depth = threaded length in mm (default the whole hole).
+    model_thread = false (default) cuts the hole at the tap-drill size (M8: 6.8 mm), as
+    drawings and FEA want, and records the thread; true models the helical thread
+    (for printing or rendering; far more faces, and the bore is then the thread's minor
+    diameter). The part goes into a PartDesign Body named name, which follows changes to
+    the part; on a Body the holes are added to it. Bind the depth with
+    bind_parameters(<hole>, {"Depth": "Params.TapDepth"}). positions are fixed numbers:
+    when the entry face moves with Params, bind the sketch as well, e.g.
+    bind_parameters(<sketch>, {"Placement.Base.z": "Params.Thk"}). Check a plain tapped hole
+    with the selector "cylindrical faces diameter 6.8". Positions off the part are
+    refused. Returns the Body's name, validity, volume and size, the hole and sketch
+    names, the thread, the hole count and the drill diameter."""
+
+    def build():
+        hole_depth = None if depth is None else build_checks.number(depth, "depth", positive=True)
+        tap_depth = (
+            None if thread_depth is None else build_checks.number(thread_depth, "thread_depth", positive=True)
+        )
+        if hole_depth is not None and tap_depth is not None and tap_depth > hole_depth:
+            raise ValueError("thread_depth must not be deeper than depth")
+        if not isinstance(model_thread, bool):
+            raise ValueError("model_thread must be true or false")
+        return _fc(
+            "tapped_hole",
+            base=build_checks.object_ref(base, "base"),
+            positions=build_checks.points(positions, "positions"),
+            size=build_checks.thread_size(size),
+            depth=hole_depth,
+            thread_depth=tap_depth,
+            direction=build_checks.vector(direction, "direction", [0.0, 0.0, -1.0], nonzero=True),
+            model_thread=model_thread,
+            name=build_checks.new_name(name, "Tapped"),
+            label=build_checks.label(label),
+        )
+
+    return _checked(build)
 
 @tool()
 def hydrostatics(
@@ -1658,7 +1711,7 @@ def design_part(description: str) -> str:
         "then build from a Params spreadsheet (set_parameters with a source for every value: "
         "prompt quote, knowledge rule, calc, or default) with the structured tools (create_box, "
         "create_cylinder, set_placement, bind_parameters, pattern_polar, pattern_linear, boolean, "
-        "fillet_edges, chamfer_edges); run_freecad_code only for a step no tool can do; "
+        "fillet_edges, chamfer_edges, tapped_hole); run_freecad_code only for a step no tool can do; "
         "6) set_requirements from the numbers and features in the request (quote them), then "
         "verify_requirements, and fix every fail; 7) check_geometry, measure and get_view; "
         "8) run the domain checks (hydrostatics / check_printability / calc checks); "

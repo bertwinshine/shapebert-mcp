@@ -17,6 +17,7 @@ STRUCTURED = {
     "pattern_linear",
     "fillet_edges",
     "chamfer_edges",
+    "tapped_hole",
 }
 
 
@@ -124,6 +125,14 @@ def test_bad_property_paths(path):
         (lambda v: build_checks.edges(v), ["Edge1", "vertical"]),
         (lambda v: build_checks.edges(v), []),
         (lambda v: build_checks.edges(v), "edges of Face3"),
+        (lambda v: build_checks.thread_size(v), "M8x"),
+        (lambda v: build_checks.thread_size(v), "8"),
+        (lambda v: build_checks.thread_size(v), "UNC 1/4"),
+        (lambda v: build_checks.thread_size(v), 8),
+        (lambda v: build_checks.points(v, "p"), []),
+        (lambda v: build_checks.points(v, "p"), [None]),
+        (lambda v: build_checks.points(v, "p"), [[1, 2]]),
+        (lambda v: build_checks.points(v, "p"), [[0, 0, 0]] * (build_checks.MAX_COUNT + 1)),
     ],
 )
 def test_bad_values_are_refused(check, value):
@@ -147,6 +156,12 @@ def test_bad_arguments_never_reach_freecad(fc_calls):
         server.set_placement("Hole", rotation_axis=[0, 0, 0]),
         server.fillet_edges("Plate", radius=2, edges="outer"),
         server.chamfer_edges("Plate", size=0),
+        server.tapped_hole("Plate", [[0, 0, 10]], "M8x"),
+        server.tapped_hole("Plate", [[0, 0, 10]], "M8", depth=10, thread_depth=12),
+        server.tapped_hole("Plate", [[0, 0, 10]], "M8", depth=0),
+        server.tapped_hole("Plate", [], "M8"),
+        server.tapped_hole("Plate", [[0, 0, 10]], "M8", direction=[0, 0, 0]),
+        server.tapped_hole("Plate", [[0, 0, 10]], "M8", model_thread="yes"),
     ]
     assert fc_calls == []
     assert all(load(r)["ok"] is False for r in replies)
@@ -193,3 +208,22 @@ def test_code_off_message_points_to_the_structured_tools_and_not_to_plugin_files
     assert "boolean" in message and "pattern_polar" in message
     assert ".mcp.json" not in message and "plugin.json" not in message
     assert "docs/security.md" in message and '"Switching free-form code on"' in message
+
+def test_tapped_hole_fills_in_defaults(fc_calls):
+    server.tapped_hole("Plate", [[20, 20, 10]], " M8x1 ")
+    assert fc_calls == [
+        (
+            "tapped_hole",
+            {
+                "base": "Plate",
+                "positions": [[20.0, 20.0, 10.0]],
+                "size": "M8x1",
+                "depth": None,
+                "thread_depth": None,
+                "direction": [0.0, 0.0, -1.0],
+                "model_thread": False,
+                "name": "Tapped",
+                "label": None,
+            },
+        )
+    ]

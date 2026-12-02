@@ -21,6 +21,7 @@ EXPECTED_TOOLS = {
     "pattern_linear",
     "fillet_edges",
     "chamfer_edges",
+    "tapped_hole",
     "get_document_info",
     "inspect_object",
     "measure",

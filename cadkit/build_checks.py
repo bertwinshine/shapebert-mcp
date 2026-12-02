@@ -8,6 +8,7 @@ import shapebert_selectors as selectors
 NEW_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,63}")
 PROPERTY_PATH = re.compile(r"[A-Za-z_]\w*(\.[A-Za-z_]\w*){0,3}")
 EDGE_NAME = re.compile(r"Edge[1-9]\d{0,4}")
+THREAD_SIZE = re.compile(r"M\d{1,2}(\.\d{1,2})?(x\d(\.\d{1,2})?)?")
 BOOLEAN_OPERATIONS = {"cut", "fuse", "common"}
 UNITS = {"um", "mm", "cm", "m", "in", "ft", "deg", "rad"}
 MAX_COUNT = 200
@@ -157,3 +158,22 @@ def edges(value) -> tuple[list[str] | None, list[str] | None]:
     if isinstance(value, list) and any(isinstance(v, str) and EDGE_NAME.fullmatch(v) for v in value):
         raise ValueError("give either edge names like ['Edge1', 'Edge4'] or selectors, not both")
     return None, selectors.parse_list(value, selectors.parse_edges, "edges")
+
+
+def thread_size(value) -> str:
+    """An ISO metric thread size: 'M8' (coarse pitch) or 'M8x1' (pitch given)."""
+    if not isinstance(value, str) or not THREAD_SIZE.fullmatch(value.strip()):
+        raise ValueError(f"size must be an ISO metric thread such as 'M8' or 'M8x1', not {value!r}")
+    return value.strip()
+
+
+def points(value, what: str) -> list[list[float]]:
+    """A list of 1 to MAX_COUNT [x, y, z] points."""
+    if not isinstance(value, (list, tuple)) or not 1 <= len(value) <= MAX_COUNT:
+        raise ValueError(f"{what} must be a list of 1 to {MAX_COUNT} [x, y, z] points")
+    out = []
+    for i, p in enumerate(value):
+        if not isinstance(p, (list, tuple)):
+            raise ValueError(f"{what}[{i}] must be [x, y, z]")
+        out.append(vector(p, f"{what}[{i}]", [0.0, 0.0, 0.0]))
+    return out

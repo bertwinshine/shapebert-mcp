@@ -177,6 +177,7 @@ you before the risky ones.
 | `create_box`, `create_cylinder` | Changes model |
 | `set_placement`, `bind_parameters`, `boolean` | Changes model |
 | `pattern_polar`, `pattern_linear`, `fillet_edges`, `chamfer_edges` | Changes model |
+| `tapped_hole` | Changes model |
 | `build_spur_gear`, `build_ring_gear`, `build_sheet_profile` | Changes model |
 | `set_parameters`, `import_model` | Changes model |
 | `create_document`, `open_document`, `set_requirements` | Changes model |

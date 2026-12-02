@@ -105,7 +105,7 @@ Details: [docs/security.md](docs/security.md). To report a problem: [SECURITY.md
 
 ## Contents
 
-- 54 tools for building, checking, measuring, exporting, FEA, calculators and knowledge lookup
+- 55 tools for building, checking, measuring, exporting, FEA, calculators and knowledge lookup
   ([list](docs/tools.md))
 - Knowledge domains: gears and planetary sets, sheet metal, fasteners and fits, shafts, keys and bearings,
   weldments, boats for large-scale additive manufacturing, FDM printing, FEA mechanics

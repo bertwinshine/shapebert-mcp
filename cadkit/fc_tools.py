@@ -673,6 +673,112 @@ def round_edges(kind, name, size, edges=None, selectors=None, label=None):
     return out
 
 
+THREAD_TYPES = ("ISOMetricProfile", "ISOMetricFineProfile")
+
+
+def _thread_label(hole, size):
+    """FreeCAD's hole-table entry for an ISO metric size. 'M8' is the coarse thread
+    (M8x1.25); 'M8x1' is the coarse or fine thread with that pitch."""
+    nominal, _, pitch = size.partition("x")
+    for thread_type in THREAD_TYPES:
+        hole.ThreadType = thread_type
+        for option in hole.getEnumerationsOfProperty("ThreadSize"):
+            d, _, p = option.partition("x")
+            if d == nominal and (not pitch or float(p) == float(pitch)):
+                return thread_type, option
+        if not pitch:
+            break  # a plain 'M8' means the coarse thread only
+    raise RuntimeError(f"FreeCAD's hole table has no ISO metric thread {size!r}")
+
+
+def _drill_body(obj, name):
+    """The Body to drill: obj itself if it is a Body, else a new Body built on obj."""
+    if obj.TypeId == "PartDesign::Body":
+        return obj, False
+    parent = obj.getParentGeoFeatureGroup()
+    if parent is not None:
+        raise RuntimeError(f"{obj.Name} is inside {parent.Name}; drill {parent.Name} instead")
+    body = obj.Document.addObject("PartDesign::Body", name)
+    body.BaseFeature = obj
+    obj.Document.recompute() # the body's base feature has no shape until it is computed.
+    return body, True
+
+def _take_back(body, tip, added):
+    """Remove what a failed tapped_hole added to an existing Body and give the Body its
+    old Tip back. The listener's rollback removes new objects as well, but a Body whose
+    Tip was one of them is then left without a Tip, and so without a shape."""
+    doc = body.Document
+    for feature in reversed(added):
+        body.removeObject(feature)
+        doc.removeObject(feature.Name)
+    body.Tip = tip
+    doc.recompute()
+
+
+def tapped_hole(base, positions, size, depth, thread_depth, direction, model_thread, name, label=None):
+    """ISO metric tapped holes (PartDesign::Hole) in an existing solid. positions are the
+    hole centres on the entry face, all in one plane at right angles to direction."""
+    (obj,) = _shaped([base])
+    doc = obj.Document
+    drill = App.Vector(*direction).normalize()
+    entry = [App.Vector(*p) for p in positions]
+    if any(abs((p - entry[0]).dot(drill)) > 1e-6 for p in entry):
+        raise RuntimeError(
+            "all positions must lie in one plane at right angles to direction; call tapped_hole once per face"
+        )
+    volume_before, visible = obj.Shape.Volume, obj.Visibility
+    body, created = _drill_body(obj, name)
+    tip, added = body.Tip, []
+    try:
+        # Not attached to a face: the sketch sits where the holes start, its normal
+        # against the drilling direction, so it survives changes to the part.
+        sketch = body.newObject("Sketcher::SketchObject", f"{name}Sketch")
+        added.append(sketch)
+        sketch.MapMode = "Deactivated"
+        sketch.Placement = App.Placement(entry[0], App.Rotation(App.Vector(0, 0, 1), drill.negative()))
+        to_sketch = sketch.Placement.inverse()
+        for p in entry:
+            local = to_sketch.multVec(p)
+            sketch.addGeometry(Part.Circle(App.Vector(local.x, local.y, 0), App.Vector(0, 0, 1), 1.0), False)
+
+        hole = body.newObject("PartDesign::Hole", f"{name}Hole")
+        added.append(hole)
+        hole.Profile = (sketch, [f"Edge{i}" for i in range(1, len(entry) + 1)])
+        hole.Threaded = True
+        thread_type, thread_label = _thread_label(hole, size)
+        hole.ThreadType, hole.ThreadSize = thread_type, thread_label
+        hole.ModelThread = bool(model_thread)
+        if depth is None:
+            hole.DepthType = "ThroughAll"
+        else:
+            hole.DepthType, hole.Depth = "Dimension", depth
+        if thread_depth is None:
+            hole.ThreadDepthType = "Hole Depth"
+        else:
+            hole.ThreadDepthType, hole.ThreadDepth = "Dimension", thread_depth
+
+        _recompute_checked(doc, hole)
+        out = _finish(doc, body, label, [obj] if created else [])
+        if out["volume_mm3"] >= _r(volume_before):
+            raise RuntimeError("the holes cut nothing: are the positions on the part's surface?")
+    except Exception:
+        obj.Visibility = visible
+        if not created:  # a new Body goes with the listener's rollback
+            _take_back(body, tip, added)
+        raise
+    out.update(
+        {
+            "hole": hole.Name,
+            "sketch": sketch.Name,
+            "thread": hole.ThreadSize,
+            "thread_type": hole.ThreadType,
+            "holes": len(entry),
+            "drill_diameter_mm": _r(hole.Diameter.Value),
+            "modelled_thread": bool(model_thread),
+        }
+    )
+    return out
+
 def list_faces(name, limit=300):
     sel = _selectors()
     obj = _obj(name)

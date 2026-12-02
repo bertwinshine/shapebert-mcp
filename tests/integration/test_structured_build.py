@@ -171,3 +171,69 @@ def test_bad_binding_leaves_the_object_as_it_was():
     assert reply["ok"] is False
     assert load(server.inspect_object("Block"))["expressions"] == {}
     assert load(server.measure("Block"))["volume_mm3"] == pytest.approx(1000)
+
+
+def _cone_mm3(drill_d: float, angle_deg: float = 118) -> float:
+    """The drill-point cone at the bottom of a blind hole."""
+    r = drill_d / 2
+    return math.pi * r**2 * (r / math.tan(math.radians(angle_deg / 2))) / 3
+
+
+def test_tapped_holes_cut_at_the_tap_drill_size():
+    _ok(server.create_box(length=40, width=40, height=20, name="Block"))
+    tapped = _ok(server.tapped_hole("Block", [[10, 10, 20], [30, 30, 20]], "M8", label="Result"))
+    assert tapped["thread"] == "M8x1.25" and tapped["holes"] == 2
+    assert tapped["drill_diameter_mm"] == pytest.approx(6.8)
+    assert tapped["valid"] and tapped["solids"] == 1
+    # Through all: two plain 6.8 mm cylinders, no drill point.
+    assert tapped["volume_mm3"] == pytest.approx(40 * 40 * 20 - 2 * math.pi / 4 * 6.8**2 * 20, rel=1e-6)
+    _ok(
+        server.set_requirements(
+            "Result",
+            [
+                {
+                    "id": "taps",
+                    "kind": "hole_count",
+                    "target": "cylindrical faces diameter 6.8",
+                    "value": 2,
+                    "unit": "count",
+                    "source_quote": "two M8 tapped holes",
+                }
+            ],
+        )
+    )
+    assert load(server.verify_requirements("Result"))["all_pass"]
+
+
+def test_tapped_hole_follows_params_once_its_sketch_is_bound():
+    _ok(set_test_parameters({"Thk": "20 mm", "TapDepth": "15 mm"}))
+    _ok(server.create_box(length=40, width=40, height=20, name="Block"))
+    _ok(server.bind_parameters("Block", {"Height": "Params.Thk"}))
+    tapped = _ok(server.tapped_hole("Block", [[20, 20, 20]], "M8", depth=15))
+    _ok(server.bind_parameters(tapped["hole"], {"Depth": "Params.TapDepth"}))
+    _ok(server.bind_parameters(tapped["sketch"], {"Placement.Base.z": "Params.Thk"}))
+    drill = math.pi / 4 * 6.8**2
+    volume = load(server.measure("Tapped"))["volume_mm3"]
+    assert volume == pytest.approx(32000 - drill * 15 - _cone_mm3(6.8), rel=1e-6)
+    _ok(set_test_parameters({"Thk": "30 mm", "TapDepth": "25 mm"}))
+    volume = load(server.measure("Tapped"))["volume_mm3"]
+    assert volume == pytest.approx(48000 - drill * 25 - _cone_mm3(6.8), rel=1e-6)
+
+
+def test_modelled_side_thread_and_refused_holes_leave_the_part_unchanged():
+    _ok(server.create_box(length=40, width=40, height=20, name="Block"))
+    _ok(server.tapped_hole("Block", [[20, 20, 20]], "M8", depth=15))
+    side = _ok(
+        server.tapped_hole(
+            "Tapped", [[40, 20, 10]], "M6x0.75", depth=12, direction=[-1, 0, 0], model_thread=True, name="Side"
+        )
+    )
+    assert side["thread"] == "M6x0.75" and side["modelled_thread"] and side["valid"]
+    before = load(server.measure("Tapped"))["volume_mm3"]
+    for reply in (
+        server.tapped_hole("Tapped", [[200, 200, 20]], "M8"),  # off the part
+        server.tapped_hole("Tapped", [[10, 10, 20], [30, 30, 5]], "M8"),  # two planes
+        server.tapped_hole("Tapped", [[20, 20, 20]], "M8x0.3"),  # no such pitch
+    ):
+        assert load(reply)["ok"] is False
+    assert load(server.measure("Tapped"))["volume_mm3"] == pytest.approx(before)

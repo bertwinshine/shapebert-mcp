@@ -23,7 +23,7 @@ cut to its end, and `get_job_result` pages through all of it.
 | Group | Tools |
 |---|---|
 | Bridge | `ping_freecad`, `get_status`, `doctor`, `run_freecad_code`, `get_job_result`, `get_document_info` |
-| Build | `create_box`, `create_cylinder`, `set_placement`, `bind_parameters`, `pattern_polar`, `pattern_linear`, `boolean`, `fillet_edges`, `chamfer_edges` |
+| Build | `create_box`, `create_cylinder`, `set_placement`, `bind_parameters`, `pattern_polar`, `pattern_linear`, `boolean`, `fillet_edges`, `chamfer_edges`, `tapped_hole` |
 | Checking | `check_geometry`, `check_model_structure`, `measure`, `inspect_object`, `list_faces`, `get_view`, `compare_shapes`, `set_requirements`, `verify_requirements` |
 | Files | `create_document`, `open_document`, `save_document`, `export_model`, `import_model` |
 | Parameters | `set_parameters`, `explain_params` |
@@ -38,6 +38,17 @@ and chamfers without free-form code. They take numbers and object names only, ma
 parametric FreeCAD objects (Part::Cut, Draft arrays, Part::Fillet ...), and
 `bind_parameters` ties their sizes and counts to the Params spreadsheet, so changing
 one value later rebuilds the part.
+
+`tapped_hole` adds ISO metric tapped holes (coarse `M8` or fine `M8x1`) to a part as a
+PartDesign Hole, so the thread is recorded with the part. By default the bore is cut at
+the tap-drill size (M8: 6.8 mm), which drawings, FEA and the hole checks expect;
+`model_thread` models the helical thread for printing or rendering, at the cost of many
+more faces (`check_geometry` then reports a few edges shorter than 0.001 mm). The holes
+start at given points on one face and drill along a direction. Points off the part,
+points on different planes and sizes missing from FreeCAD's thread table are refused,
+and a refused call leaves the part as it was. The part goes into a Body that follows
+later changes; bind the hole's `Depth` and the sketch's `Placement` to Params when the
+entry face moves.
 
 FreeCAD numbers faces and edges in an order that changes when the part changes, so
 `Face6` can be the top face of one plate and an end face of the next. Fillets,
